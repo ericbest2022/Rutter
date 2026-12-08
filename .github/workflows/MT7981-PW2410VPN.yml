@@ -47,6 +47,7 @@ jobs:
       run: |
         chmod +x $FREE_DISK_SH && $FREE_DISK_SH
         sudo -E apt-get -qq update -y
+        sudo apt-get install -y --no-install-recommends libncurses-dev build-essential git wget python3 bzip2
         sudo -E apt-get -qq full-upgrade -y
         chmod +x $ENV_SH && $ENV_SH
         sudo rm -rf /etc/apt/sources.list.d/*
