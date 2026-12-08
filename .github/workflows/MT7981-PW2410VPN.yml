@@ -164,38 +164,43 @@ jobs:
 
       # 10. 可选：上传完整 bin 目录
       - name: Upload bin directory
-        uses: actions/upload-artifact@v6
-        if: success() && env.UPLOAD_BIN_DIR == 'true'
+        uses: actions/upload-artifact@main
+        if: steps.compile.outputs.status == 'success' && env.UPLOAD_BIN_DIR == 'true'
         with:
-          name: OpenWrt_bin_${{ env.DEVICE_NAME }}_${{ env.FILE_DATE }}
+          name: OpenWrt_bin${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
           path: openwrt/bin
 
       # 11. 整理固件目录，移除体积较大的 packages 子目录
       - name: Organize files
         id: organize
-        if: steps.compile.conclusion == 'success' && env.UPLOAD_FIRMWARE == 'true'
+        if: steps.compile.outputs.status == 'success' && !cancelled()
         run: |
-          TARGET_DIR=$(find openwrt/bin/targets \
-            -mindepth 2 -maxdepth 2 -type d | head -n 1)
+          cd openwrt/bin/targets/*/*
+          rm -rf *uboot.fip *gpt.bin *preloader.bin *recovery.itb *kernel.bin *factory.bin
+          rm -rf *.buildinfo
+          rm -rf *.json
+          rm -rf *.manifest
+          rm -rf packages
+          echo "FIRMWARE=$PWD" >> $GITHUB_ENV
+          echo "status=success" >> $GITHUB_OUTPUT
 
-          if [ -z "$TARGET_DIR" ]; then
-            echo "ERROR: 没有找到固件输出目录"
-            exit 1
-          fi
-
-          rm -rf "$TARGET_DIR/packages"
-
-          echo "FIRMWARE=$GITHUB_WORKSPACE/$TARGET_DIR" >> "$GITHUB_ENV"
-
-          echo "===== 固件文件列表 ====="
-          ls -lh "$TARGET_DIR"
+      - name: 固件重命名
+        if: steps.organize.outputs.status == 'success' && !cancelled()
+        shell: bash
+        run: |
+          cd openwrt/bin/targets/*/*
+          for file in *mediatek-filogic-*.{bin,fip,itb}; do
+            [ -f "$file" ] || continue
+            new_name=$(echo "$file" | sed 's/mediatek-filogic-//')
+            mv -v "$file" "$new_name"
+          done
 
       # 12. 上传固件为 GitHub Actions 附件
       - name: Upload firmware directory
-        uses: actions/upload-artifact@v6
-        if: steps.organize.conclusion == 'success'
+        uses: actions/upload-artifact@main
+        if: env.UPLOAD_FIRMWARE == 'true' && steps.organize.outputs.status == 'success' && !cancelled()
         with:
-          name: OpenWrt_firmware_${{ env.DEVICE_NAME }}_${{ env.FILE_DATE }}
+          name: OpenWrt_firmware${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
           path: ${{ env.FIRMWARE }}
 
       # 13. 生成 Release 标签和说明
@@ -217,7 +222,7 @@ jobs:
           - 🔑 默认密码: password
 
       # 14. 发布固件到 GitHub Releases
-      - name: Upload firmware to release
+      - name: 上传固件到发布
         uses: softprops/action-gh-release@master
         if: steps.tag.outputs.status == 'success' && !cancelled()
         with:
