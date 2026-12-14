@@ -8,7 +8,7 @@
 # Description: Build OpenWrt using GitHub Actions
 #
 
-name: R3G-imWrt2512VPN
+name: R3G-imWrt2512-passwall
 
 permissions: write-all
 #开启写权限，防止无法上传到release
@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     #自动编译：UTC 00:00 = 中国 08:00，分,时,日,月,周
 #  schedule:
-#    - cron: 8 0 2,12,22 * *
+#    - cron: 8 21 7 * *
         # 分,时,日,月,周。每周 四 20时执行一次 (UTC时间)
   
 env:
@@ -28,6 +28,7 @@ env:
   CONFIG_FILE: R3G-imvpn.config
   DIY_P1_SH: diy-part1.sh
   DIY_P2_SH: diy-part2.sh
+  UPLOAD_BIN_DIR: false
   UPLOAD_FIRMWARE: true
   UPLOAD_RELEASE: true
   TZ: Asia/Shanghai
@@ -44,12 +45,21 @@ jobs:
       env:
         DEBIAN_FRONTEND: noninteractive
       run: |
-        chmod +x $FREE_DISK_SH && $FREE_DISK_SH
-        sudo -E apt-get -qq update -y
-        sudo -E apt-get -qq full-upgrade -y
-        chmod +x $ENV_SH && $ENV_SH
-        sudo rm -rf /etc/apt/sources.list.d/*
-        sudo rm -rf /var/lib/apt/lists/*
+        sudo rm -rf /etc/apt/sources.list.d/* /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+        sudo docker image prune --all --force
+        sudo -E apt-get -qq update
+        sudo -E apt-get -qq install \
+          ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+          bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext \
+          gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 \
+          libelf-dev libfuse-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+          libmpfr-dev libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev \
+          libssl-dev libtool lrzsz mkisofs msmtp ninja-build p7zip p7zip-full patch \
+          pkgconf python3 python3-pyelftools python3-setuptools qemu-utils rsync scons \
+          squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto \
+          xxd zlib1g-dev
+        sudo -E apt-get -qq autoremove --purge
+        sudo -E apt-get -qq clean
         # 设置时区
         sudo timedatectl set-timezone "$TZ"
         sudo mkdir -p /workdir
@@ -111,6 +121,13 @@ jobs:
 
           echo "caches cleanup done!"
         fi
+
+    - name: 🧩 Load custom feeds
+      run: |
+        [ -e "$GITHUB_WORKSPACE/$FEEDS_CONF" ] && mv "$GITHUB_WORKSPACE/$FEEDS_CONF" openwrt/feeds.conf.default
+        [ -e "$GITHUB_WORKSPACE/$DIY_P1_SH" ] && chmod +x "$GITHUB_WORKSPACE/$DIY_P1_SH"
+        cd openwrt
+        [ -e "$GITHUB_WORKSPACE/$DIY_P1_SH" ] && "$GITHUB_WORKSPACE/$DIY_P1_SH"
 
     - name: 安装 feeds
       run: |
@@ -200,7 +217,7 @@ jobs:
 
         cat > release.txt << EOF
         ### 🐬 固件信息
-        - ✳️ 平台型号: R3G-VPN
+        - ✳️ 平台型号: R3G
         - 🪐 固件源码: ${{ env.REPO_URL }}
         - ✅ 源码分支: ${{ env.REPO_BRANCH }}
         - 📅 创建时间: $(date +"%Y-%m-%d %H:%M:%S")
