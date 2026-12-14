@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     #自动编译：UTC 00:00 = 中国 08:00，分,时,日,月,周
 #  schedule:
-#    - cron: 8 2 6 * *
+#    - cron: 8 23 5 * *
         # 分,时,日,月,周。每周 四 20时执行一次 (UTC时间)
   
 env:
@@ -112,6 +112,13 @@ jobs:
 
           echo "caches cleanup done!"
         fi
+
+    - name: 🧩 Load custom feeds
+      run: |
+        [ -e "$GITHUB_WORKSPACE/$FEEDS_CONF" ] && mv "$GITHUB_WORKSPACE/$FEEDS_CONF" openwrt/feeds.conf.default
+        [ -e "$GITHUB_WORKSPACE/$DIY_P1_SH" ] && chmod +x "$GITHUB_WORKSPACE/$DIY_P1_SH"
+        cd openwrt
+        [ -e "$GITHUB_WORKSPACE/$DIY_P1_SH" ] && "$GITHUB_WORKSPACE/$DIY_P1_SH"
 
     - name: 安装 feeds
       run: |
