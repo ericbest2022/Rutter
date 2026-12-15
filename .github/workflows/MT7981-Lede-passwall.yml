@@ -125,14 +125,13 @@ jobs:
         cd openwrt
         ./scripts/feeds update -a
 
-        # 删除 LEDE 默认源中可能与 PassWall 冲突的老旧组件，强制使用 passwall_packages 中的新版
-        rm -rf feeds/packages/net/xray-core
-        rm -rf feeds/packages/net/sing-box
-        rm -rf feeds/packages/net/chinadns-ng
-        rm -rf feeds/packages/net/geoview
-        rm -rf feeds/packages/net/trojan-plus
-        rm -rf feeds/packages/net/tuic-client
-        rm -rf feeds/packages/net/hysteria
+        # 移除 openwrt feeds 自带的核心库
+        rm -rf feeds/packages/net/{xray-core,v2ray-geodata,sing-box,chinadns-ng,dns2socks,hysteria,ipt2socks,microsocks,naiveproxy,shadowsocks-rust,shadowsocksr-libev,simple-obfs,tcping,v2ray-plugin,xray-plugin,geoview,shadow-tls,smartdns}
+        git clone https://github.com/Openwrt-Passwall/openwrt-passwall-packages package/passwall-packages
+        
+        # 移除 openwrt feeds 过时的luci版本
+        rm -rf feeds/luci/applications/luci-app-passwall
+        git clone https://github.com/Openwrt-Passwall/openwrt-passwall package/passwall-luci
 
         ./scripts/feeds install -a
 
