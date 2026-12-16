@@ -8,7 +8,7 @@
 # Description: Build OpenWrt using GitHub Actions
 #
 
-name: MT7981-imWrt2512-passwall
+name: MT7981-imWrt2512-passwall-test
 
 permissions: write-all
 #开启写权限，防止无法上传到release
